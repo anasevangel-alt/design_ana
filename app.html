@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Gerador de Paletas — Paletas Design</title>
+  <meta name="description" content="Aplicativo funcional: gere harmonias de cores, salve suas paletas e copie os códigos HEX." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --papel: #f7f3ec;
+      --papel-2: #fffdf9;
+      --tinta: #1d1a16;
+      --tinta-suave: #57504a;
+      --linha: #e3d9cb;
+      --coral: #e4572e;
+      --teal: #1f8a8a;
+      --amarelo: #f2b134;
+      --roxo: #6a5ae0;
+      --sombra: 0 10px 30px rgba(29, 26, 22, 0.10);
+      --raio: 18px;
+    }
+    [data-theme="dark"] {
+      --papel: #161412;
+      --papel-2: #201d1a;
+      --tinta: #f2ece3;
+      --tinta-suave: #b8ada1;
+      --linha: #38322c;
+      --sombra: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--papel);
+      color: var(--tinta);
+      line-height: 1.6;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+    h1, h2, h3 { font-family: "Fraunces", Georgia, serif; line-height: 1.15; }
+    .wrap { width: min(1120px, 92%); margin: 0 auto; }
+
+    header.nav {
+      position: sticky; top: 0; z-index: 50;
+      background: color-mix(in srgb, var(--papel) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--linha);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: "Fraunces", serif; font-weight: 700; font-size: 1.15rem; color: var(--tinta); text-decoration: none; }
+    .brand .marca-quadrado { width: 22px; height: 22px; border-radius: 6px; background: conic-gradient(from 20deg, var(--coral), var(--amarelo), var(--teal), var(--roxo), var(--coral)); }
+    .nav-links { display: flex; align-items: center; gap: 20px; list-style: none; }
+    .nav-links a { color: var(--tinta-suave); font-size: 0.92rem; font-weight: 500; text-decoration: none; }
+    .nav-links a:hover, .nav-links a.ativa { color: var(--coral); }
+    .nav-acoes { display: flex; align-items: center; gap: 10px; }
+    .botao-tema, .botao-menu {
+      background: var(--papel-2); color: var(--tinta); border: 1px solid var(--linha);
+      border-radius: 999px; padding: 8px 14px; font-size: 0.9rem; cursor: pointer; font-family: inherit;
+    }
+    .botao-menu { display: none; }
+    @media (max-width: 860px) {
+      .botao-menu { display: inline-block; }
+      .nav-links {
+        position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: flex-start;
+        background: var(--papel-2); border-bottom: 1px solid var(--linha); padding: 16px 6%; gap: 14px; display: none;
+      }
+      .nav-links.aberto { display: flex; }
+    }
+
+    .hero { padding: 56px 0 28px; }
+    .etiqueta {
+      display: inline-block; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--coral); border: 1px solid currentColor; border-radius: 999px; padding: 6px 14px; margin-bottom: 18px;
+    }
+    .hero h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); font-weight: 900; margin-bottom: 14px; }
+    .hero p.lead { color: var(--tinta-suave); max-width: 60ch; font-size: 1.05rem; }
+
+    section.bloco { padding: 28px 0; }
+    .cabecalho-secao { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+    .cabecalho-secao h2 { font-size: 1.7rem; font-weight: 700; }
+    .numero { font-family: "Fraunces", serif; font-weight: 700; color: var(--coral); }
+
+    .laboratorio { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 22px; align-items: start; }
+    @media (max-width: 860px) { .laboratorio { grid-template-columns: 1fr; } }
+    .painel { background: var(--papel-2); border: 1px solid var(--linha); border-radius: var(--raio); padding: 24px; }
+    .campo { margin-bottom: 20px; }
+    .campo label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
+    .linha-cor { display: flex; align-items: center; gap: 14px; }
+    input[type="color"] { width: 72px; height: 46px; border: none; background: none; cursor: pointer; padding: 0; }
+    .hex-atual { font-family: "Inter", monospace; font-size: 0.95rem; font-weight: 600; background: var(--papel); border: 1px solid var(--linha); padding: 8px 12px; border-radius: 10px; }
+    .esquemas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .esquemas button {
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linha); background: var(--papel);
+      color: var(--tinta); font-family: inherit; font-size: 0.9rem; cursor: pointer;
+    }
+    .esquemas button.selecionado { background: var(--coral); color: #fff; border-color: var(--coral); }
+    input[type="text"] {
+      width: 100%; padding: 11px 14px; border: 1px solid var(--linha); border-radius: 12px;
+      background: var(--papel); color: var(--tinta); font-family: inherit; font-size: 0.95rem;
+    }
+    input[type="text"]::placeholder { color: var(--tinta-suave); }
+    .btn-principal {
+      width: 100%; padding: 13px 18px; border: none; border-radius: 999px; background: var(--coral);
+      color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer; font-family: inherit;
+    }
+    .btn-secundario {
+      padding: 9px 14px; border: 1px solid var(--linha); border-radius: 999px; background: transparent;
+      color: var(--tinta); font-size: 0.85rem; cursor: pointer; font-family: inherit; font-weight: 600;
+    }
+    .dica { font-size: 0.82rem; color: var(--tinta-suave); margin-top: 10px; }
+
+    .faixa-atual { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 620px) { .faixa-atual { grid-template-columns: repeat(2, 1fr); } }
+    .swatch { border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; background: var(--papel); }
+    .swatch .cor { height: 78px; }
+    .swatch .info { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; }
+    .swatch .info code { font-size: 0.78rem; font-weight: 600; }
+    .swatch .info button { border: none; background: none; color: var(--coral); cursor: pointer; font-size: 0.78rem; font-weight: 700; font-family: inherit; text-align: left; padding: 0; }
+    .acoes-paleta { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 10px; flex-wrap: wrap; }
+    .acoes-paleta .rotulo-esquema { font-size: 0.85rem; color: var(--tinta-suave); }
+
+    .minhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+    .cartela { background: var(--papel-2); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; }
+    .cartela h3 { font-size: 1.05rem; margin-bottom: 2px; }
+    .cartela .meta { font-size: 0.8rem; color: var(--tinta-suave); margin-bottom: 12px; }
+    .cartela .faixa { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; height: 54px; border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+    .cartela .faixa span { display: block; }
+    .cartela .acoes { display: flex; gap: 8px; }
+    .cartela .acoes button { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); font-size: 0.82rem; cursor: pointer; font-family: inherit; font-weight: 600; }
+    .cartela .acoes button.excluir { color: #b3382c; }
+    .vazio {
+      border: 1px dashed var(--linha); border-radius: var(--raio); padding: 34px; text-align: center; color: var(--tinta-suave);
+    }
+
+    .passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 860px) { .passos { grid-template-columns: 1fr; } }
+    .passo .n { font-family: "Fraunces", serif; font-size: 1.6rem; font-weight: 900; color: var(--coral); }
+    .passo h3 { font-size: 1.05rem; margin: 6px 0; }
+    .passo p { font-size: 0.9rem; color: var(--tinta-suave); }
+
+    footer { border-top: 1px solid var(--linha); padding: 30px 0; margin-top: 34px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; color: var(--tinta-suave); font-size: 0.86rem; }
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+      background: var(--tinta); color: var(--papel); padding: 11px 20px; border-radius: 999px;
+      font-size: 0.9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s ease;
+    }
+    .toast.visivel { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html"><span class="marca-quadrado" aria-hidden="true"></span><span>Paletas Design</span></a>
+      <nav aria-label="Navegação principal">
+        <ul class="nav-links" id="menuLinks">
+          <li><a href="index.html">Início</a></li>
+          <li><a href="app.html" class="ativa">App de Paletas</a></li>
+          <li><a href="principios.html">Princípios do Design</a></li>
+        </ul>
+      </nav>
+      <div class="nav-acoes">
+        <button class="botao-tema" id="botaoTema" type="button" aria-label="Alternar tema claro e escuro">🌙 Tema</button>
+        <button class="botao-menu" id="botaoMenu" type="button" aria-label="Abrir menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <span class="etiqueta">Aplicativo funcional · Projeto Final</span>
+      <h1>De uma cor só, nasce uma paleta completa.</h1>
+      <p class="lead">Escolha uma cor-base, teste os esquemas de harmonia, nomeie sua paleta e salve os códigos HEX para usar em cartazes, marcas e peças de design.</p>
+    </section>
+
+    <section class="bloco wrap" aria-labelledby="titulo-lab">
+      <div class="cabecalho-secao"><span class="numero">01</span><h2 id="titulo-lab">Criar e salvar paleta</h2></div>
+      <div class="laboratorio">
+        <div class="painel">
+          <div class="campo">
+            <label for="corBase">Cor-base</label>
+            <div class="linha-cor">
+              <input type="color" id="corBase" value="#e4572e" />
+              <span class="hex-atual" id="hexAtual">#E4572E</span>
+            </div>
+          </div>
+          <div class="campo">
+            <label>Esquema de harmonia</label>
+            <div class="esquemas" id="esquemas">
+              <button type="button" data-esquema="analoga" class="selecionado">Análoga</button>
+              <button type="button" data-esquema="complementar">Complementar</button>
+              <button type="button" data-esquema="triade">Tríade</button>
+              <button type="button" data-esquema="monocromatica">Monocromática</button>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="nomePaleta">Nome da paleta</label>
+            <input type="text" id="nomePaleta" placeholder="Ex.: Pôr do sol na cidade" maxlength="40" />
+          </div>
+          <button class="btn-principal" id="salvarBtn" type="button">Salvar paleta</button>
+          <p class="dica">As paletas ficam salvas neste navegador (localStorage), mesmo depois de fechar a página.</p>
+        </div>
+
+        <div class="painel">
+          <div class="acoes-paleta">
+            <span class="rotulo-esquema" id="rotuloEsquema">Esquema: Análoga</span>
+            <button class="btn-secundario" id="copiarTodasBtn" type="button">Copiar todos os HEX</button>
+          </div>
+          <div class="faixa-atual" id="faixaAtual" style="margin-top:14px"></div>
+          <p class="dica">Clique em copiar ao lado de qualquer cor para levar o código HEX para o seu editor.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloco wrap" aria-labelledby="titulo-minhas">
+      <div class="cabecalho-secao"><span class="numero">02</span><h2 id="titulo-minhas">Minhas paletas</h2></div>
+      <div class="minhas" id="minhasArea"></div>
+      <div class="vazio" id="estadoVazio">
+        Ainda não há paletas salvas. Escolha uma cor, defina o esquema, dê um nome e clique em “Salvar paleta”.
+      </div>
+    </section>
+
+    <section class="bloco wrap" aria-labelledby="titulo-como">
+      <div class="cabecalho-secao"><span class="numero">03</span><h2 id="titulo-como">Como funciona em 3 passos</h2></div>
+      <div class="passos">
+        <div class="passo"><div class="n">1</div><h3>Escolha a cor-base</h3><p>Use o seletor de cores ou informe um HEX; a cor é convertida para o modelo HSL.</p></div>
+        <div class="passo"><div class="n">2</div><h3>Escolha a harmonia</h3><p>Análoga, complementar, tríade ou monocromática: a faixa de cinco cores é montada na hora.</p></div>
+        <div class="passo"><div class="n">3</div><h3>Salve e copie</h3><p>Nomeie a paleta, salve na lista e copie os códigos para aplicar em suas peças.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>© 2026 · SEU NOME · Projeto Final de Design Gráfico</span>
+      <span>App em HTML, CSS e JavaScript · Hospedado no GitHub Pages</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ---------- Tema claro/escuro ---------- */
+    (function () {
+      const btn = document.getElementById("botaoTema");
+      const salvo = localStorage.getItem("paletas-tema");
+      const escuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      if (salvo) document.documentElement.dataset.theme = salvo;
+      else if (escuro) document.documentElement.dataset.theme = "dark";
+      function rotulo() { btn.textContent = document.documentElement.dataset.theme === "dark" ? "☀️ Claro" : "🌙 Tema"; }
+      rotulo();
+      btn.addEventListener("click", function () {
+        const prox = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = prox;
+        localStorage.setItem("paletas-tema", prox);
+        rotulo();
+      });
+    })();
+
+    /* ---------- Menu mobile ---------- */
+    (function () {
+      const botao = document.getElementById("botaoMenu");
+      const links = document.getElementById("menuLinks");
+      botao.addEventListener("click", function () { links.classList.toggle("aberto"); });
+    })();
+
+    /* ---------- Utilitários de cor ---------- */
+    function hexParaHsl(hex) {
+      hex = hex.replace("#", "");
+      const r = parseInt(hex.slice(0, 2), 16) / 255;
+      const g = parseInt(hex.slice(2, 4), 16) / 255;
+      const b = parseInt(hex.slice(4, 6), 16) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0; const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+      }
+      return { h: h, s: s * 100, l: l * 100 };
+    }
+    function hslParaHex(h, s, l) {
+      s /= 100; l /= 100;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+      const to = v => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+      return "#" + to(r) + to(g) + to(b);
+    }
+    function luminancia(hex) {
+      hex = hex.replace("#", "");
+      const rgb = [0, 2, 4].map(i => {
+        let v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+    function textoPara(hex) {
+      return luminancia(hex) > 0.42 ? "#1d1a16" : "#ffffff";
+    }
+    const normaliza = (h, s, l) => hslParaHex(((h % 360) + 360) % 360, Math.max(0, Math.min(100, s)), Math.max(8, Math.min(92, l)));
+    const MAIUS = c => c.toUpperCase();
+
+    const ESQUEMAS = {
+      analoga: { nome: "Análoga", gerar({ h, s, l }) { return [normaliza(h - 30, s, l), normaliza(h - 15, s, l), normaliza(h, s, l), normaliza(h + 15, s, l), normaliza(h + 30, s, l)]; } },
+      complementar: { nome: "Complementar", gerar({ h, s, l }) { return [normaliza(h - 20, s, l), normaliza(h, s, l), normaliza(h + 180, s, l), normaliza(h + 200, s, l), normaliza(h + 160, s, l)]; } },
+      triade: { nome: "Tríade", gerar({ h, s, l }) { return [normaliza(h, s, l), normaliza(h + 120, s, l), normaliza(h + 240, s, l), normaliza(h + 120, s, Math.min(l + 18, 88)), normaliza(h + 240, s, Math.max(l - 18, 12))]; } },
+      monocromatica: { nome: "Monocromática", gerar({ h, s, l }) { return [normaliza(h, s, 90), normaliza(h, s, 72), normaliza(h, s, l), normaliza(h, s, Math.max(l - 24, 14)), normaliza(h, s, Math.max(l - 44, 10))]; } }
+    };
+
+    let esquemaAtual = "analoga";
+    let coresAtuais = [];
+    const CHAVE = "paletas-design-v1";
+
+    function lerPaletas() {
+      try { return JSON.parse(localStorage.getItem(CHAVE)) || []; } catch (e) { return []; }
+    }
+    function salvarPaletas(lista) { localStorage.setItem(CHAVE, JSON.stringify(lista)); }
+
+    function renderPreview() {
+      const base = document.getElementById("corBase").value;
+      document.getElementById("hexAtual").textContent = MAIUS(base);
+      const hsl = hexParaHsl(base);
+      coresAtuais = ESQUEMAS[esquemaAtual].gerar(hsl);
+      document.getElementById("rotuloEsquema").textContent = "Esquema: " + ESQUEMAS[esquemaAtual].nome;
+      const faixa = document.getElementById("faixaAtual");
+      faixa.innerHTML = "";
+      coresAtuais.forEach(cor => {
+        const card = document.createElement("div");
+        card.className = "swatch";
+        const txt = textoPara(cor);
+        card.innerHTML =
+          '<div class="cor" style="background:' + cor + '"></div>' +
+          '<div class="info"><code style="color:' + txt + '"></code><button type="button" aria-label="Copiar ' + cor + '">Copiar</button></div>';
+        card.querySelector("code").textContent = MAIUS(cor);
+        card.querySelector("button").addEventListener("click", () => copiarTexto(MAIUS(cor), "Código " + MAIUS(cor) + " copiado!"));
+        faixa.appendChild(card);
+      });
+    }
+
+    function renderLista() {
+      const lista = lerPaletas();
+      const area = document.getElementById("minhasArea");
+      const vazio = document.getElementById("estadoVazio");
+      area.innerHTML = "";
+      vazio.style.display = lista.length ? "none" : "block";
+      lista.forEach(p => {
+        const cartao = document.createElement("div");
+        cartao.className = "cartela";
+        const faixa = document.createElement("div");
+        faixa.className = "faixa";
+        p.cores.forEach(c => {
+          const sp = document.createElement("span");
+          sp.style.background = c;
+          sp.title = c;
+          faixa.appendChild(sp);
+        });
+        const titulo = document.createElement("h3");
+        titulo.textContent = p.nome;
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = ESQUEMAS[p.esquema].nome + " · " + p.data;
+        const acoes = document.createElement("div");
+        acoes.className = "acoes";
+        const copiar = document.createElement("button");
+        copiar.type = "button";
+        copiar.textContent = "Copiar TUDO";
+        copiar.addEventListener("click", () => copiarTexto(p.cores.map(MAIUS).join("  "), "Paleta copiada com " + p.cores.length + " cores!"));
+        const excluir = document.createElement("button");
+        excluir.type = "button";
+        excluir.className = "excluir";
+        excluir.textContent = "Excluir";
+        excluir.addEventListener("click", () => {
+          const nova = lerPaletas().filter(x => x.id !== p.id);
+          salvarPaletas(nova);
+          renderLista();
+          mostrarToast("Paleta excluída.");
+        });
+        acoes.appendChild(copiar);
+        acoes.appendChild(excluir);
+        cartao.appendChild(titulo);
+        cartao.appendChild(meta);
+        cartao.appendChild(faixa);
+        cartao.appendChild(acoes);
+        area.appendChild(cartao);
+      });
+    }
+
+    function copiarTexto(texto, mensagem) {
+      const done = () => mostrarToast(mensagem);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(done).catch(() => copiarFallback(texto, done));
+      } else { copiarFallback(texto, done); }
+    }
+    function copiarFallback(texto, done) {
+      const ta = document.createElement("textarea");
+      ta.value = texto; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { mostrarToast("Não foi possível copiar neste navegador."); }
+      document.body.removeChild(ta);
+    }
+    let timerToast;
+    function mostrarToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("visivel");
+      clearTimeout(timerToast);
+      timerToast = setTimeout(() => t.classList.remove("visivel"), 1800);
+    }
+
+    document.getElementById("corBase").addEventListener("input", renderPreview);
+    document.querySelectorAll("#esquemas button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#esquemas button").forEach(x => x.classList.remove("selecionado"));
+        b.classList.add("selecionado");
+        esquemaAtual = b.dataset.esquema;
+        renderPreview();
+      });
+    });
+    document.getElementById("copiarTodasBtn").addEventListener("click", () => {
+      copiarTexto(coresAtuais.map(MAIUS).join("  "), "Os " + coresAtuais.length + " códigos HEX foram copiados!");
+    });
+    document.getElementById("salvarBtn").addEventListener("click", () => {
+      const nome = document.getElementById("nomePaleta").value.trim() || "Paleta sem nome";
+      const lista = lerPaletas();
+      lista.unshift({
+        id: Date.now(),
+        nome: nome,
+        esquema: esquemaAtual,
+        cores: coresAtuais.slice(),
+        data: new Date().toLocaleDateString("pt-BR")
+      });
+      salvarPaletas(lista);
+      document.getElementById("nomePaleta").value = "";
+      renderLista();
+      mostrarToast("Paleta “" + nome + "” salva!");
+    });
+
+    renderPreview();
+    renderLista();
+  </script>
+</body>
+</html>
